@@ -412,6 +412,8 @@ function route() {
 function render() {
   const { view, id } = route();
   clearTimeout(waitTimer);
+  // the study screen is locked to the viewport (see body.studying in styles.css)
+  document.body.classList.toggle('studying', view === 'study');
   window.scrollTo(0, 0);
   switch (view) {
     case 'study': return renderStudy(id);
@@ -1175,6 +1177,30 @@ window.addEventListener('offline', () => { if (L.token) setSyncStatus('offline')
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ---------- debug overlay: add ?debug to the URL to see every tap, click, scroll and resize ---------- */
+if (/[?&]debug\b/.test(location.search)) {
+  const box = document.createElement('pre');
+  box.id = 'debug-log';
+  document.body.appendChild(box);
+  const lines = [];
+  const log = (msg) => {
+    lines.push(`${(performance.now() / 1000).toFixed(2)}s ${msg}`);
+    if (lines.length > 16) lines.shift();
+    box.textContent = lines.join('\n');
+  };
+  const what = (e) => {
+    const el = e.target.closest ? e.target.closest('button, a, #card-view') : null;
+    const y = e.clientY ?? e.changedTouches?.[0]?.clientY;
+    return `${el ? el.textContent.trim().replace(/\s+/g, ' ').slice(0, 14) : e.target.tagName} y=${Math.round(y ?? -1)}`;
+  };
+  for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click']) {
+    document.addEventListener(ev, (e) => log(`${ev} ${what(e)}`), true);
+  }
+  addEventListener('resize', () => log(`resize innerH=${innerHeight}`));
+  addEventListener('scroll', () => log(`scroll y=${Math.round(scrollY)}`), true);
+  log(`start innerH=${innerHeight} ${navigator.standalone ? 'home-screen' : 'browser'}`);
 }
 
 D.daily = pruneDaily(D.daily);

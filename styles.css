@@ -107,6 +107,16 @@ main { max-width: 720px; margin: 0 auto; padding: 16px; padding-bottom: calc(24p
 
 /* study */
 .study { display: flex; flex-direction: column; min-height: calc(100dvh - 100px); }
+/* While studying, the page is exactly one screen tall and can't scroll. On iPhone Safari a
+   scrolled page shrinks the bottom toolbar, and the next tap near the bottom of the screen
+   only brings the toolbar back, so Show answer / ✓ / ✗ needed two taps. A long card
+   scrolls inside the card instead. */
+body.studying { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.studying main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+body.studying .study { flex: 1; min-height: 0; }
+body.studying .card-view { min-height: 0; overflow-y: auto; }
+body.studying .study-actions { position: static; padding-bottom: 10px; }
+body.studying .study-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 .study-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .study-top .deck-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-view {
@@ -247,3 +257,10 @@ table.data th, table.data td { padding: 8px 10px; text-align: right; border-bott
 table.data th:first-child, table.data td:first-child { text-align: left; white-space: normal; }
 table.data th { font-weight: 600; color: var(--muted); font-size: 13px; }
 table.data tr:last-child td { border-bottom: 0; }
+
+#debug-log {
+  position: fixed; left: 4px; right: 4px; top: calc(56px + env(safe-area-inset-top)); z-index: 50;
+  margin: 0; padding: 6px 8px; max-height: 45vh; overflow: hidden; pointer-events: none;
+  background: rgba(0, 0, 0, .78); color: #7CFC9A; font: 11px/1.35 ui-monospace, Menlo, monospace; border-radius: 8px;
+  white-space: pre-wrap;
+}

@@ -1,6 +1,6 @@
 // Offline support: network-first for the app's own files, falling back to cache.
 // Bump CACHE when you want to force-refresh installed copies.
-const CACHE = 'flashcards-v2';
+const CACHE = 'flashcards-v3';
 const ASSETS = [
   './', './index.html', './app.js', './styles.css', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
