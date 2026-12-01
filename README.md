@@ -7,6 +7,8 @@ A small, mobile-friendly, Anki-style spaced repetition app. Plain HTML/CSS/JS, n
 - Decks, cards with front/back (line breaks kept), optional auto-reversed cards
 - Two-answer reviews like Mochi: **got it** or **didn't know**. Swipe right/left on a phone, or use the buttons, which show the next interval
 - Spaced repetition tuned for pass/fail: new cards go 1m → 10m → 1d; "got it" multiplies the interval (×2.5, less for cards you often miss); "didn't know" brings the card back in 10m, again tomorrow, then at half its old interval. The day rolls over at 4am
+- **Practice mode** (deck page → Practice, or "Keep practising" when you're done for the day): extra rounds of 20 cards you've already studied, weakest first. Misses come back a few cards later. Practice never changes when cards are next due
+- Stats page: streak, recall rate, answers per day, 14-day forecast, most-forgotten cards
 - New-cards-per-day limit, undo, search and edit cards
 - Import from Anki ("Notes in Plain Text") or any tab/semicolon/comma separated list; export back in an Anki-importable format
 - Sync between devices through a secret GitHub gist (optional); full JSON backup and restore

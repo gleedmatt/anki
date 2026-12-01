@@ -15,7 +15,7 @@
   --radius: 12px;
   /* chart colours (validated light + dark with the dataviz palette checker) */
   --viz-new: #257de0; --viz-learning: #f47230; --viz-young: #6a4ce2; --viz-mature: #008a17;
-  --viz-pass: #0aac23; --viz-fail: #dc3c3d; --viz-due: #257de0;
+  --viz-pass: #0aac23; --viz-fail: #dc3c3d; --viz-due: #257de0; --viz-practice: #8c959f;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -30,7 +30,7 @@
     --lrn: #ff7b72;
     --rev: #3fb950;
     --viz-new: #338ced; --viz-learning: #e76624; --viz-young: #9887ef; --viz-mature: #0aac23;
-    --viz-due: #338ced;
+    --viz-due: #338ced; --viz-practice: #6e7681;
   }
 }
 
@@ -118,6 +118,10 @@ body.studying .card-view { min-height: 0; overflow-y: auto; }
 body.studying .study-actions { position: static; padding-bottom: 10px; }
 body.studying .study-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 .study-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.practice-pill {
+  flex: none; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+}
 .study-top .deck-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-view {
   flex: 1;
@@ -237,7 +241,7 @@ dialog h2 { margin-top: 4px; }
 .legend-list { list-style: none; padding: 0; margin: 10px 0; font-size: 14px; display: grid; gap: 4px; }
 .legend-list.inline { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 4px; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.swatch.pass { background: var(--viz-pass); } .swatch.fail { background: var(--viz-fail); }
+.swatch.pass { background: var(--viz-pass); } .swatch.fail { background: var(--viz-fail); } .swatch.practice { background: var(--viz-practice); }
 .chart { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 8px 0; }
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart .grid { stroke: var(--border); stroke-width: 1; }

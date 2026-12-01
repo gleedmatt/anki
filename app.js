@@ -387,7 +387,7 @@ function refreshAfterSync() {
   const { view } = route();
   const typing = document.activeElement && document.activeElement.matches('input, textarea, select');
   if (typing || $('dialog[open]')) return;
-  if (view === 'study') { if (study && !study.card) showStudy(); return; }
+  if (view === 'study' || view === 'practice') { if (study && !study.card) showStudy(); return; }
   if (view === 'edit' || view === 'add') return;
   render();
 }
@@ -413,10 +413,11 @@ function render() {
   const { view, id } = route();
   clearTimeout(waitTimer);
   // the study screen is locked to the viewport (see body.studying in styles.css)
-  document.body.classList.toggle('studying', view === 'study');
+  document.body.classList.toggle('studying', view === 'study' || view === 'practice');
   window.scrollTo(0, 0);
   switch (view) {
     case 'study': return renderStudy(id);
+    case 'practice': return renderPractice(id);
     case 'deck': return renderDeck(id);
     case 'add': return renderEdit({ deckId: id });
     case 'edit': return renderEdit({ cardId: id });
@@ -464,12 +465,19 @@ function renderHome() {
 
 /* ---------- review log (one row per study day × deck × device; rows only ever
    grow on their own device, so "newest row wins" merges cleanly across devices) ---------- */
-const emptyStat = () => ({ r: 0, p: 0, rr: 0, rp: 0, n: 0, ms: 0 });
+const emptyStat = () => ({ r: 0, p: 0, rr: 0, rp: 0, n: 0, ms: 0, x: 0, xp: 0 }); // x/xp = practice answers / passes
 function logReview(key, c, pass, t) {
   const s = { ...emptyStat(), ...(D.stats[key] || {}) };
   s.r++; if (pass) s.p++;                                   // all answers
   if (c.state === 'review') { s.rr++; if (pass) s.rp++; }   // answers on cards you'd already learned
   if (c.state === 'new') s.n++;                             // cards seen for the first time
+  s.ms += Math.min(60 * 1000, Math.max(0, t - (study.shownAt || t)));
+  s.updatedAt = t;
+  D.stats[key] = s;
+}
+function logPractice(key, pass, t) {
+  const s = { ...emptyStat(), ...(D.stats[key] || {}) };
+  s.x++; if (pass) s.xp++;
   s.ms += Math.min(60 * 1000, Math.max(0, t - (study.shownAt || t)));
   s.updatedAt = t;
   D.stats[key] = s;
@@ -482,16 +490,77 @@ let waitTimer = null;
 function renderStudy(deckId) {
   const deck = D.decks[deckId];
   if (!deck || deck.deleted) { location.hash = '#/'; return; }
-  if (!study || study.deckId !== deckId) study = { deckId, card: null, shown: false, undo: [] };
+  if (!study || study.deckId !== deckId || study.mode !== 'review') {
+    study = { mode: 'review', deckId, card: null, shown: false, undo: [] };
+  }
   showStudy();
+}
+
+/* Practice ("grind") mode: extra rounds on cards you've already studied. It never changes
+   the schedule; a miss just brings the card back a few cards later in the same round. */
+const PRACTICE_ROUND = 20;
+const PRACTICE_RETRY_GAP = 3;
+function practicePool(deckId) {
+  const studied = deckCards(deckId).filter((c) => c.state !== 'new');
+  const weakness = (c) => (c.lapses ? 0 : c.state !== 'review' ? 1 : c.interval < 7 ? 2 : 3);
+  return studied
+    .map((c) => ({ c, k: Math.random() }))
+    .sort((a, b) => weakness(a.c) - weakness(b.c) || (b.c.lapses || 0) - (a.c.lapses || 0) || a.k - b.k)
+    .map((x) => x.c);
+}
+function startPracticeRound() {
+  const seen = study.seen || new Set();
+  let pool = practicePool(study.deckId);
+  const unseen = pool.filter((c) => !seen.has(c.id));
+  if (unseen.length) pool = unseen; else seen.clear();   // after everything's been seen, start over
+  const round = pool.slice(0, PRACTICE_ROUND).map((c) => c.id);
+  round.forEach((id) => seen.add(id));
+  Object.assign(study, { queue: round, roundSize: round.length, missed: new Set(), seen, undo: [] });
+}
+function renderPractice(deckId) {
+  const deck = D.decks[deckId];
+  if (!deck || deck.deleted) { location.hash = '#/'; return; }
+  if (!study || study.deckId !== deckId || study.mode !== 'practice') {
+    study = { mode: 'practice', deckId, card: null, shown: false, undo: [] };
+    startPracticeRound();
+  }
+  showStudy();
+}
+function practiceNext() {
+  while (study.queue.length) {
+    const c = D.cards[study.queue[0]];
+    if (c && !c.deleted) return { card: c };
+    study.queue.shift();                                  // deleted meanwhile
+  }
+  return { card: null };
 }
 function showStudy(forcedId) {
   clearTimeout(waitTimer);
   const deck = D.decks[study.deckId];
-  const { card, waitUntil } = pickNext(study.deckId, forcedId);
+  const practice = study.mode === 'practice';
+  const { card, waitUntil } = practice ? practiceNext() : pickNext(study.deckId, forcedId);
   study.card = card; study.shown = false; study.shownAt = now();
   const c = deckCounts(study.deckId);
   const undoBtn = `<button class="btn ghost small" data-act="undo" ${study.undo.length ? '' : 'disabled'}>↶ Undo</button>`;
+
+  if (!card && practice) {
+    const total = study.roundSize, firstTry = total - study.missed.size;
+    app.innerHTML = `
+      <div class="done">
+        <div class="big-emoji">${total ? '💪' : '📭'}</div>
+        <h1>${total ? 'Round complete' : 'Nothing to practise yet'}</h1>
+        <p class="muted">${total
+          ? `${firstTry} of ${total} right first time. Practice doesn't change when cards are next due.`
+          : `Practice uses cards you've already studied. Study a few cards in <b>${esc(deck.name)}</b> first.`}</p>
+        <div class="toolbar" style="justify-content:center">
+          ${total ? '<button class="btn primary" data-act="another-round">Another round</button>' : `<a class="btn primary" href="#/study/${deck.id}">Study</a>`}
+          <a class="btn" href="#/">Back to decks</a>
+          ${study.undo.length ? undoBtn : ''}
+        </div>
+      </div>`;
+    bindStudy();
+    return;
+  }
 
   if (!card) {
     app.innerHTML = `
@@ -503,6 +572,7 @@ function showStudy(forcedId) {
           : `You've finished <b>${esc(deck.name)}</b> for today.`}</p>
         <div class="toolbar" style="justify-content:center">
           <a class="btn primary" href="#/">Back to decks</a>
+          ${practicePool(deck.id).length ? `<a class="btn" href="#/practice/${deck.id}">Keep practising</a>` : ''}
           <a class="btn" href="#/add/${deck.id}">+ Add cards</a>
           ${study.undo.length ? undoBtn : ''}
         </div>
@@ -520,7 +590,9 @@ function showStudy(forcedId) {
       <div class="study-top">
         <a href="#/" class="btn ghost small" aria-label="Back to decks">←</a>
         <span class="deck-title">${esc(deck.name)}</span>
-        <span class="counts">${countHtml(c.newAvail, 'c-new')}${countHtml(c.lrn, 'c-lrn')}${countHtml(c.rev, 'c-rev')}</span>
+        ${practice
+          ? `<span class="practice-pill" title="Practice doesn't change your schedule">Practice · ${study.queue.length} left</span>`
+          : `<span class="counts">${countHtml(c.newAvail, 'c-new')}${countHtml(c.lrn, 'c-lrn')}${countHtml(c.rev, 'c-rev')}</span>`}
       </div>
       <div class="card-view" id="card-view">
         <span class="swipe-hint fail" aria-hidden="true">✗</span>
@@ -548,6 +620,7 @@ function bindStudy() {
     const act = e.target.closest('[data-act]');
     if (act?.dataset.act === 'show') return reveal();
     if (act?.dataset.act === 'undo') return undo();
+    if (act?.dataset.act === 'another-round') { startPracticeRound(); return showStudy(); }
     if (e.target.closest('#card-view') && !study.justSwiped) reveal();
   };
 }
@@ -557,17 +630,19 @@ function reveal() {
   $('.answer', app).hidden = false;
   $('#card-view').classList.add('revealed');
   const t = now();
+  const practice = study.mode === 'practice';
   $('#actions').innerHTML = `
     <button class="btn rate fail" data-pass="0">
-      <span>✗ Didn't know</span><span class="ivl">${previewLabel(study.card, false, t)}</span>
+      <span>✗ Didn't know</span><span class="ivl">${practice ? 'comes back soon' : previewLabel(study.card, false, t)}</span>
     </button>
     <button class="btn rate pass" data-pass="1">
-      <span>✓ Got it</span><span class="ivl">${previewLabel(study.card, true, t)}</span>
+      <span>✓ Got it</span><span class="ivl">${practice ? 'next card' : previewLabel(study.card, true, t)}</span>
     </button>`;
 }
 function answer(pass) {
   const c = study?.card;
   if (!c || !study.shown) return;
+  if (study.mode === 'practice') return answerPractice(c, pass);
   const t = now();
   const key = `${studyDayKey(t)}|${c.deckId}`;
   const statsKey = `${studyDayKey(t)}|${c.deckId}|${L.device}`;
@@ -576,6 +651,21 @@ function answer(pass) {
   if (c.state === 'new') D.daily[key] = (D.daily[key] || 0) + 1;
   logReview(statsKey, c, pass, t);
   D.cards[c.id] = schedule(c, pass, t);
+  persist();
+  showStudy();
+}
+
+function answerPractice(c, pass) {
+  const t = now();
+  const statsKey = `${studyDayKey(t)}|${c.deckId}|${L.device}`;
+  study.undo.push({ practice: true, queue: study.queue.slice(), missed: new Set(study.missed), statsKey, prevStats: D.stats[statsKey] });
+  if (study.undo.length > 30) study.undo.shift();
+  logPractice(statsKey, pass, t);
+  study.queue.shift();
+  if (!pass) {
+    study.missed.add(c.id);
+    study.queue.splice(Math.min(study.queue.length, PRACTICE_RETRY_GAP), 0, c.id);
+  }
   persist();
   showStudy();
 }
@@ -632,6 +722,12 @@ function bindSwipe(el) {
 function undo() {
   const u = study?.undo.pop();
   if (!u) return;
+  if (u.practice) {
+    study.queue = u.queue; study.missed = u.missed;
+    D.stats[u.statsKey] = { ...emptyStat(), ...(u.prevStats || {}), updatedAt: now() };
+    persist();
+    return showStudy();
+  }
   D.cards[u.card.id] = { ...u.card, updatedAt: now() };
   if (u.prevDaily === undefined) delete D.daily[u.key]; else D.daily[u.key] = u.prevDaily;
   D.stats[u.statsKey] = { ...emptyStat(), ...(u.prevStats || {}), updatedAt: now() };
@@ -639,7 +735,7 @@ function undo() {
   showStudy(u.card.id);
 }
 document.addEventListener('keydown', (e) => {
-  if (route().view !== 'study' || !study) return;
+  if (!['study', 'practice'].includes(route().view) || !study) return;
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -670,6 +766,7 @@ function renderDeck(deckId) {
     </div>
     <div class="toolbar">
       <a class="btn primary" href="#/study/${deck.id}">Study</a>
+      <a class="btn" href="#/practice/${deck.id}">Practice</a>
       <a class="btn" href="#/add/${deck.id}">+ Add card</a>
       <button class="btn" data-act="import">Import</button>
       <button class="btn" data-act="export">Export</button>
@@ -883,13 +980,14 @@ function collectStats(deckId) {
   hard.sort((a, b) => b.lapses - a.lapses || (b.lastReview || 0) - (a.lastReview || 0));
 
   let streak = 0;
-  for (let i = byDay[dayKeyOffset(0)]?.r ? 0 : -1; byDay[dayKeyOffset(i)]?.r; i--) streak++;
+  const studied = (i) => { const d = byDay[dayKeyOffset(i)]; return d && (d.r || d.x); };
+  for (let i = studied(0) ? 0 : -1; studied(i); i--) streak++;
   const sum = (from) => {
     const a = emptyStat();
     for (let i = from; i <= 0; i++) { const s = byDay[dayKeyOffset(i)]; if (s) for (const f of Object.keys(a)) a[f] += s[f]; }
     return a;
   };
-  return { byDay, perDeck, states, forecast, hard: hard.slice(0, 10), streak, today: byDay[dayKeyOffset(0)] || emptyStat(), last30: sum(-29), hasHistory: Object.keys(byDay).length > 0 };
+  return { byDay, perDeck, states, forecast, hard: hard.slice(0, 10), streak, today: { ...emptyStat(), ...(byDay[dayKeyOffset(0)] || {}) }, last30: sum(-29), hasHistory: Object.keys(byDay).length > 0 };
 }
 
 function niceStep(max, ticks = 4) {
@@ -987,7 +1085,7 @@ function renderStats() {
 
     <div class="tiles">
       <div class="tile"><div class="tile-num">${S.streak}</div><div class="tile-label">day streak</div></div>
-      <div class="tile"><div class="tile-num">${S.today.r}</div><div class="tile-label">answered today${S.today.ms ? ` · ${fmtMins(S.today.ms)}` : ''}</div></div>
+      <div class="tile"><div class="tile-num">${S.today.r + S.today.x}</div><div class="tile-label">answered today${S.today.x ? ` · ${S.today.x} practice` : ''}${S.today.ms ? ` · ${fmtMins(S.today.ms)}` : ''}</div></div>
       <div class="tile"><div class="tile-num">${recall === null ? '–' : `${recall}%`}</div><div class="tile-label">recall, last 30 days${S.last30.rr ? ` · ${S.last30.rr} reviews` : ''}</div></div>
       <div class="tile"><div class="tile-num">${S.states.mature}</div><div class="tile-label">mature cards of ${total}</div></div>
     </div>
@@ -1005,6 +1103,7 @@ function renderStats() {
     <ul class="legend-list inline">
       <li><span class="swatch pass"></span>✓ Got it</li>
       <li><span class="swatch fail"></span>✗ Didn't know</li>
+      <li><span class="swatch practice"></span>Practice</li>
     </ul>
     <div class="chart" id="chart-reviews"></div>
     <details class="table-view"><summary>Show as table</summary><div id="table-reviews"></div></details>
@@ -1041,16 +1140,22 @@ function renderStats() {
     series: [
       { name: 'Got it', color: col('--viz-pass'), values: rows.map((r) => r.s.p) },
       { name: "Didn't know", color: col('--viz-fail'), values: rows.map((r) => r.s.r - r.s.p) },
+      { name: 'Practice', color: col('--viz-practice'), values: rows.map((r) => r.s.x) },
     ],
     summary: `Answers per day over the last ${range} days: ${rows.reduce((a, r) => a + r.s.r, 0)} in total`,
     tip: (k) => {
       const { t, s } = rows[k];
-      return `<b>${k === rows.length - 1 ? 'Today' : shortDate(t)}</b><br>${s.r ? `✓ ${s.p} got it<br>✗ ${s.r - s.p} didn't know${s.n ? `<br>${s.n} new` : ''}${s.ms ? `<br>${fmtMins(s.ms)}` : ''}` : 'No study'}`;
+      const parts = [];
+      if (s.r) parts.push(`✓ ${s.p} got it`, `✗ ${s.r - s.p} didn't know`);
+      if (s.n) parts.push(`${s.n} new`);
+      if (s.x) parts.push(`${s.x} practice (${s.xp} right)`);
+      if (s.ms) parts.push(fmtMins(s.ms));
+      return `<b>${k === rows.length - 1 ? 'Today' : shortDate(t)}</b><br>${parts.length ? parts.join('<br>') : 'No study'}`;
     },
   });
-  const studied = rows.filter((r) => r.s.r).reverse();
-  $('#table-reviews').innerHTML = studied.length ? `<table class="data"><thead><tr><th>Day</th><th>Answered</th><th>✓ Got it</th><th>✗ Didn't</th><th>New</th><th>Time</th></tr></thead><tbody>${
-    studied.map((r) => `<tr><td>${shortDate(r.t)}</td><td>${r.s.r}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
+  const studiedRows = rows.filter((r) => r.s.r || r.s.x).reverse();
+  $('#table-reviews').innerHTML = studiedRows.length ? `<table class="data"><thead><tr><th>Day</th><th>Answered</th><th>✓ Got it</th><th>✗ Didn't</th><th>New</th><th>Practice</th><th>Time</th></tr></thead><tbody>${
+    studiedRows.map((r) => `<tr><td>${shortDate(r.t)}</td><td>${r.s.r}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${r.s.x}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
   }</tbody></table>` : '<p class="hint">No study days in this range yet.</p>';
 
   // forecast
