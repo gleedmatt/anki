@@ -1,0 +1,99 @@
+#separator:tab
+#html:false
+es esmu	I am
+tu esi	you (sg.) are
+viņš / viņa ir	he / she is
+viņi / viņas ir	they are
+mēs esam	we are
+jūs esat	you (pl. / polite) are
+es būšu	I will be
+tu būsi	you (sg.) will be
+viņš / viņa būs	he / she will be
+viņi / viņas būs	they will be
+mēs būsim	we will be
+jūs būsiet (jūs būsit)	you (pl. / polite) will be
+es biju	I was
+tu biji	you (sg.) were
+viņš / viņa bija	he / she was
+viņi / viņas bija	they were
+mēs bijām	we were
+jūs bijāt	you (pl. / polite) were
+es neesmu	I am not
+tu neesi	you (sg.) aren't
+viņš / viņa nav	he / she isn't
+viņi / viņas nav	they aren't
+mēs neesam	we aren't
+jūs neesat	you (pl. / polite) aren't
+es nebūšu	I won't be
+tu nebūsi	you (sg.) won't be
+viņš / viņa nebūs	he / she won't be
+viņi / viņas nebūs	they won't be
+mēs nebūsim	we won't be
+jūs nebūsiet (jūs nebūsit)	you (pl. / polite) won't be
+es nebiju	I wasn't
+tu nebiji	you (sg.) weren't
+viņš / viņa nebija	he / she wasn't
+viņi / viņas nebija	they weren't
+mēs nebijām	we weren't
+jūs nebijāt	you (pl. / polite) weren't
+mans	my — agrees with the noun (masc. sg.)
+tavs	your (sg.) — agrees with the noun (masc. sg.)
+viņa (piederība)	his — never changes
+viņas (piederība)	her — never changes
+mūsu	our — never changes
+jūsu	your (pl. / polite) — never changes
+viņu (piederība)	their — never changes
+savs	one's own (my / your / his … own) — points back to the subject; agrees (masc. sg.)
+mana	my — fem. sg. form
+mani	my — masc. pl. form
+manas	my — fem. pl. form
+tava	your (sg.) — fem. sg. form
+tavi	your (sg.) — masc. pl. form
+tavas	your (sg.) — fem. pl. form
+sava	own — fem. sg. form
+savi	own — masc. pl. form
+savas	own — fem. pl. form
+mans draugs	my friend
+mana māja	my house
+mani draugi	my friends
+manas mājas	my houses
+viņa draugs	his friend
+viņas māja	her house
+mūsu draugi	our friends
+jūsu mājas	your (pl. / polite) houses
+es eju	I go
+tu ej	you (sg.) go
+viņš / viņa iet	he / she goes
+viņi / viņas iet	they go
+mēs ejam	we go
+jūs ejat	you (pl. / polite) go
+es gāju	I went
+tu gāji	you (sg.) went
+viņš / viņa gāja	he / she went
+viņi / viņas gāja	they went
+mēs gājām	we went
+jūs gājāt	you (pl. / polite) went
+es iešu	I will go
+tu iesi	you (sg.) will go
+viņš / viņa ies	he / she will go
+viņi / viņas ies	they will go
+mēs iesim	we will go
+jūs iesiet (jūs iesit)	you (pl. / polite) will go
+es neeju	I don't go
+tu neej	you (sg.) don't go
+viņš / viņa neiet	he / she doesn't go
+viņi / viņas neiet	they don't go
+mēs neejam	we don't go
+jūs neejat	you (pl. / polite) don't go
+es negāju	I didn't go
+tu negāji	you (sg.) didn't go
+viņš / viņa negāja	he / she didn't go
+viņi / viņas negāja	they didn't go
+mēs negājām	we didn't go
+jūs negājāt	you (pl. / polite) didn't go
+es neiešu	I won't go
+tu neiesi	you (sg.) won't go
+viņš / viņa neies	he / she won't go
+viņi / viņas neies	they won't go
+mēs neiesim	we won't go
+jūs neiesiet	you (pl. / polite) won't go

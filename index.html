@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6feb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Flashcards">
+  <title>Flashcards</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand">Flashcards</a>
+    <button id="sync-status" type="button" title="Sync now"></button>
+    <a href="#/stats" class="icon-btn" aria-label="Stats" title="Stats">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V10M10 17V4M17 17V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+    </a>
+    <a href="#/settings" class="icon-btn" aria-label="Settings">⚙︎</a>
+  </header>
+  <main id="app"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
