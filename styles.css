@@ -229,9 +229,10 @@ dialog h2 { margin-top: 4px; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button.on { background: var(--accent); color: #fff; }
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.tile-wide { grid-column: 1 / -1; }   /* the time tile gets its own full-width row */
 @media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-.tile-num { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile-num { white-space: nowrap; font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .tile-label { font-size: 13px; color: var(--muted); }
 .statebar { display: flex; gap: 2px; height: 16px; border-radius: 6px; overflow: hidden; }
 .statebar span { min-width: 3px; }

@@ -1095,7 +1095,17 @@ function renderStats() {
     { key: 'young', label: 'Young', hint: `interval under ${MATURE_DAYS} days` },
     { key: 'mature', label: 'Mature', hint: `interval ${MATURE_DAYS}+ days` },
   ];
-  const range = statsView.range;
+  const range = statsView.range;                       // 7 | 30 | 90 | 'all'
+  // how many days the chart covers; "all" starts at your first study day (at least a week)
+  const firstDay = Object.keys(S.byDay).sort()[0];
+  const sinceFirst = firstDay ? Math.round((dayStartOffset(0) - new Date(`${firstDay}T${String(DAY_ROLLOVER_HOUR).padStart(2, '0')}:00:00`).getTime()) / DAY) + 1 : 0;
+  const span = range === 'all' ? Math.max(7, sinceFirst) : range;
+  const weekly = span > 120;                           // past ~4 months, one bar per week stays readable
+  const rangeText = range === 'all' ? 'all time' : `the last ${range} days`;
+  // time on cards (capped at a minute per answer, practice included)
+  const totalMs = Object.values(S.byDay).reduce((a, d) => a + d.ms, 0);
+  let rangeMs = 0;
+  for (let i = -(span - 1); i <= 0; i++) rangeMs += S.byDay[dayKeyOffset(i)]?.ms || 0;
 
   app.innerHTML = `
     <a href="#/" class="btn ghost small">← Decks</a>
@@ -1106,7 +1116,7 @@ function renderStats() {
         ${decks.map((d) => `<option value="${d.id}" ${d.id === statsView.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
       </select>
       <div class="seg" role="group" aria-label="Time range">
-        ${[7, 30, 90].map((r) => `<button class="${r === range ? 'on' : ''}" data-range="${r}" aria-pressed="${r === range}">${r}d</button>`).join('')}
+        ${[7, 30, 90, 'all'].map((r) => `<button class="${r === range ? 'on' : ''}" data-range="${r}" aria-pressed="${r === range}">${r === 'all' ? 'All' : `${r}d`}</button>`).join('')}
       </div>
     </div>
 
@@ -1115,6 +1125,7 @@ function renderStats() {
       <div class="tile"><div class="tile-num">${S.today.r + S.today.x}</div><div class="tile-label">answered today${S.today.x ? ` · ${S.today.x} practice` : ''}${S.today.ms ? ` · ${fmtMins(S.today.ms)}` : ''}</div></div>
       <div class="tile"><div class="tile-num">${recall === null ? '–' : `${recall}%`}</div><div class="tile-label">recall, last 30 days${S.last30.rr ? ` · ${S.last30.rr} reviews` : ''}</div></div>
       <div class="tile"><div class="tile-num">${S.states.mature}</div><div class="tile-label">mature cards of ${total}</div></div>
+      <div class="tile tile-wide"><div class="tile-num">${totalMs ? fmtMins(totalMs) : '0 min'}</div><div class="tile-label">time studied in total${rangeMs && rangeMs !== totalMs ? ` · ${fmtMins(rangeMs)} in ${rangeText}` : ''}</div></div>
     </div>
     ${S.hasHistory ? '' : `<p class="hint">Review history starts with your next study session. Card counts and the forecast below already use all your cards.</p>`}
 
@@ -1126,7 +1137,7 @@ function renderStats() {
       ${stateList.map((s) => `<li><span class="swatch seg-${s.key}"></span><b>${S.states[s.key]}</b> ${s.label} <span class="muted">— ${s.hint}</span></li>`).join('')}
     </ul>
 
-    <h2>Answers per day</h2>
+    <h2>Answers per ${weekly ? 'week' : 'day'}</h2>
     <ul class="legend-list inline">
       <li><span class="swatch pass"></span>✓ Got it</li>
       <li><span class="swatch fail"></span>✗ Didn't know</li>
@@ -1158,18 +1169,32 @@ function renderStats() {
     : '<p class="hint">Nothing yet — cards you forget after learning them will show up here.</p>'}`;
 
   // answers per day
-  const days = Array.from({ length: range }, (_, k) => k - (range - 1));
-  const rows = days.map((i) => ({ t: dayStartOffset(i), s: S.byDay[dayKeyOffset(i)] || emptyStat() }));
+  // one row per day, or per week (ending today) for long ranges
+  const size = weekly ? 7 : 1;
+  const rows = [];
+  for (let end = 0; end > -span; end -= size) {
+    const s = emptyStat();
+    const first = Math.max(-(span - 1), end - size + 1);
+    for (let i = first; i <= end; i++) {
+      const d = S.byDay[dayKeyOffset(i)];
+      if (d) for (const f of Object.keys(s)) s[f] += d[f] || 0;
+    }
+    rows.unshift({ t: dayStartOffset(first), tEnd: dayStartOffset(end), s });
+  }
+  const rowLabel = (r, k, long) => {
+    if (!weekly) return k === rows.length - 1 ? 'Today' : shortDate(r.t);
+    return long ? `${shortDate(r.t)} – ${k === rows.length - 1 ? 'today' : shortDate(r.tEnd)}` : shortDate(r.t);
+  };
   const css = getComputedStyle(document.documentElement);
   const col = (v) => css.getPropertyValue(v).trim();
   drawBars($('#chart-reviews'), {
-    labels: rows.map((r, k) => (k === rows.length - 1 ? 'Today' : shortDate(r.t))),
+    labels: rows.map((r, k) => rowLabel(r, k, false)),
     series: [
       { name: 'Got it', color: col('--viz-pass'), values: rows.map((r) => r.s.p) },
       { name: "Didn't know", color: col('--viz-fail'), values: rows.map((r) => r.s.r - r.s.p) },
       { name: 'Practice', color: col('--viz-practice'), values: rows.map((r) => r.s.x) },
     ],
-    summary: `Answers per day over the last ${range} days: ${rows.reduce((a, r) => a + r.s.r, 0)} in total`,
+    summary: `Answers per ${weekly ? 'week' : 'day'} over ${rangeText}: ${rows.reduce((a, r) => a + r.s.r + r.s.x, 0)} in total`,
     tip: (k) => {
       const { t, s } = rows[k];
       const parts = [];
@@ -1177,15 +1202,15 @@ function renderStats() {
       if (s.n) parts.push(`${s.n} new`);
       if (s.x) parts.push(`${s.x} practice (${s.xp} right)`);
       if (s.ms) parts.push(fmtMins(s.ms));
-      return `<b>${k === rows.length - 1 ? 'Today' : shortDate(t)}</b><br>${parts.length ? parts.join('<br>') : 'No study'}`;
+      return `<b>${rowLabel(rows[k], k, true)}</b><br>${parts.length ? parts.join('<br>') : 'No study'}`;
     },
   });
   const studiedRows = rows.filter((r) => r.s.r || r.s.x).reverse();
   // compact columns so it fits a phone in portrait; .table-wrap scrolls sideways if it still doesn't
   $('#table-reviews').innerHTML = studiedRows.length ? `<div class="table-wrap"><table class="data"><thead><tr>
-      <th>Day</th><th title="Got it">✓</th><th title="Didn't know">✗</th><th>New</th><th title="Practice answers">Practice</th><th>Time</th>
+      <th>${weekly ? 'Week' : 'Day'}</th><th title="Got it">✓</th><th title="Didn't know">✗</th><th>New</th><th title="Practice answers">Practice</th><th>Time</th>
     </tr></thead><tbody>${
-    studiedRows.map((r) => `<tr><td>${shortDate(r.t)}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${r.s.x}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
+    studiedRows.map((r) => `<tr><td>${rowLabel(r, rows.indexOf(r), true)}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${r.s.x}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
   }</tbody></table></div>` : '<p class="hint">No study days in this range yet.</p>';
 
   // forecast
@@ -1200,7 +1225,7 @@ function renderStats() {
   $('.table-view').addEventListener('toggle', (e) => { statsView.tableOpen = e.target.open; });
   app.onclick = (e) => {
     const r = e.target.closest('[data-range]');
-    if (r) { statsView.range = +r.dataset.range; renderStats(); }
+    if (r) { statsView.range = r.dataset.range === 'all' ? 'all' : +r.dataset.range; renderStats(); }
   };
 }
 let statsResizeTimer, lastWidth = window.innerWidth;
