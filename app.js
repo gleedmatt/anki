@@ -313,7 +313,16 @@ function download(name, text, type = 'text/plain') {
 }
 
 /* ---------- GitHub gist sync ---------- */
-let syncTimer = null, syncing = false, syncAgain = false;
+/* When to sync. Every gist update counts against GitHub's limit on writes (roughly 80 a
+   minute / 500 an hour), so we don't sync after every answer, only at natural break points:
+     - when the app opens, or you come back to it
+     - when you leave the study screen, or reach "All done"
+     - when you switch away from the app
+     - while studying, at most once every 5 minutes as a safety net
+     - other edits (adding cards, settings): 30 seconds after the last change */
+const SYNC_IDLE_DELAY = 30 * 1000;
+const SYNC_MAX_GAP = 5 * 60 * 1000;
+let syncTimer = null, syncing = false, syncAgain = false, dirty = false;
 
 function setSyncStatus(s, msg = '') {
   const el = $('#sync-status');
@@ -322,14 +331,29 @@ function setSyncStatus(s, msg = '') {
   el.title = msg || 'Sync now';
   el.textContent = !L.token ? '' : ({
     pending: '● unsynced', syncing: '⟳ syncing…', ok: '✓ synced', error: '⚠ sync failed', offline: 'offline',
+    limited: '⏸ sync paused',
   }[s] || '');
 }
-function queueSync(delay = 4000) {
-  if (!L.token || !L.autoSync) return;
+const isStudyView = () => ['study', 'practice'].includes(route().view);
+function scheduleSync(ms) {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncTimer = null; sync(); }, delay);
-  if (!syncing) setSyncStatus('pending');
+  syncTimer = setTimeout(() => { syncTimer = null; sync(); }, ms);
 }
+function queueSync() {
+  dirty = true;
+  if (!L.token || !L.autoSync) return;
+  if (!syncing) setSyncStatus(now() < (L.syncBlockedUntil || 0) ? 'limited' : 'pending');
+  if (isStudyView()) {
+    if (!syncTimer) scheduleSync(Math.max(5000, (L.lastSync || 0) + SYNC_MAX_GAP - now()));
+  } else {
+    scheduleSync(SYNC_IDLE_DELAY);
+  }
+}
+/* sync now if there's anything unsent (a natural break point) */
+function flushSync() {
+  if (dirty && L.token && L.autoSync) sync();
+}
+
 async function gh(path, opts = {}) {
   const res = await fetch(`https://api.github.com${path}`, {
     ...opts,
@@ -343,9 +367,21 @@ async function gh(path, opts = {}) {
   if (!res.ok) {
     let msg = res.statusText;
     try { msg = (await res.json()).message || msg; } catch { /* ignore */ }
-    if (res.status === 401) msg = 'GitHub rejected the token (expired or wrong?)';
-    if (res.status === 403 || res.status === 404) msg = `${msg} — check the token has Gists read/write permission`;
-    throw new Error(`GitHub ${res.status}: ${msg}`);
+    const remaining = res.headers.get('x-ratelimit-remaining');
+    const limited = res.status === 429 || (res.status === 403 && (remaining === '0' || /rate limit/i.test(msg)));
+    const err = new Error(`GitHub ${res.status}: ${msg}`);
+    err.rateLimited = limited;
+    if (limited) {
+      const retryAfter = Number(res.headers.get('retry-after'));
+      const reset = Number(res.headers.get('x-ratelimit-reset'));
+      err.waitMs = retryAfter ? retryAfter * 1000 : remaining === '0' && reset ? reset * 1000 - now() : 0;
+      err.message = 'GitHub rate limit reached';
+    } else if (res.status === 401) {
+      err.message = 'GitHub rejected the token (expired or wrong?)';
+    } else if (res.status === 403 || res.status === 404) {
+      err.message = `GitHub ${res.status}: ${msg} — check the token has Gists read/write permission`;
+    }
+    throw err;
   }
   return res.json();
 }
@@ -358,23 +394,45 @@ async function findGist() {
   }
   return '';
 }
+/* JSON with sorted keys, so the same data always gives the same text. Comparing this
+   (not raw JSON.stringify) means we only write to the gist when something really changed. */
+function stableStringify(v) {
+  if (Array.isArray(v)) return `[${v.map(stableStringify).join(',')}]`;
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort()
+      .map((k) => `${JSON.stringify(k)}:${stableStringify(v[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
+const timeOf = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
 async function sync({ manual = false } = {}) {
   if (!L.token) { if (manual) toast('Add a GitHub token in Settings to sync'); return false; }
   if (!navigator.onLine) { setSyncStatus('offline'); return false; }
+  if (now() < (L.syncBlockedUntil || 0)) {
+    // GitHub asked us to wait: don't make it worse, try again when the wait is over
+    const msg = `GitHub asked to pause syncing until ${timeOf(L.syncBlockedUntil)}. Your changes are saved on this device.`;
+    setSyncStatus('limited', msg);
+    if (manual) toast(msg);
+    scheduleSync(L.syncBlockedUntil - now() + 1000);
+    return false;
+  }
   if (syncing) { syncAgain = true; return false; }
   clearTimeout(syncTimer); syncTimer = null;
   syncing = true; setSyncStatus('syncing');
+  const wasDirty = dirty;
   try {
     if (!L.gistId) { L.gistId = await findGist(); persistLocal(); }
-    let remoteText = null;
+    let remote = null;
     if (L.gistId) {
       const g = await gh(`/gists/${encodeURIComponent(L.gistId)}`);
       const f = g.files && g.files[GIST_FILE];
-      if (f) remoteText = f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content;
+      if (f) remote = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content);
     }
-    if (remoteText) { D = mergeData(D, JSON.parse(remoteText)); persist({ sync: false }); }
-    const localText = JSON.stringify(D);
-    if (localText !== remoteText) {
+    if (remote) { D = mergeData(D, remote); persist({ sync: false }); }
+    dirty = false;                                   // anything changed from here on is a new change
+    const localText = stableStringify(D);
+    if (!remote || localText !== stableStringify(remote)) {
       const files = { [GIST_FILE]: { content: localText } };
       if (L.gistId) {
         await gh(`/gists/${encodeURIComponent(L.gistId)}`, { method: 'PATCH', body: JSON.stringify({ files }) });
@@ -386,18 +444,30 @@ async function sync({ manual = false } = {}) {
         L.gistId = g.id;
       }
     }
-    L.lastSync = now(); persistLocal();
-    setSyncStatus('ok', `Last synced ${new Date(L.lastSync).toLocaleTimeString()}`);
+    L.lastSync = now(); L.syncBackoff = 0; L.syncBlockedUntil = 0; persistLocal();
+    setSyncStatus(dirty ? 'pending' : 'ok', `Last synced ${timeOf(L.lastSync)}`);
     refreshAfterSync();
     if (manual) toast('Synced');
     return true;
   } catch (e) {
-    setSyncStatus('error', e.message);
-    if (manual) toast(e.message);
+    dirty = dirty || wasDirty;
+    if (e.rateLimited) {
+      // wait as long as GitHub says; if it doesn't say, 1 min, then 2, 4… up to an hour
+      L.syncBackoff = Math.min(HOUR, L.syncBackoff ? L.syncBackoff * 2 : MIN);
+      L.syncBlockedUntil = now() + Math.max(e.waitMs || 0, L.syncBackoff);
+      persistLocal();
+      const msg = `GitHub asked to pause syncing until ${timeOf(L.syncBlockedUntil)}. Your changes are saved on this device.`;
+      setSyncStatus('limited', msg);
+      if (manual) toast(msg);
+      scheduleSync(L.syncBlockedUntil - now() + 1000);
+    } else {
+      setSyncStatus('error', e.message);
+      if (manual) toast(e.message);
+    }
     return false;
   } finally {
     syncing = false;
-    if (syncAgain) { syncAgain = false; queueSync(1000); }
+    if (syncAgain) { syncAgain = false; if (dirty) queueSync(); }
   }
 }
 function refreshAfterSync() {
@@ -455,6 +525,7 @@ function renderView(view, id) {
 }
 window.addEventListener('hashchange', (e) => {
   prevHash = new URL(e.oldURL).hash || '#/';
+  if (/^#\/(study|practice)\//.test(prevHash) && !isStudyView()) flushSync();   // finished studying
   render();
 });
 
@@ -570,6 +641,7 @@ function showStudy(forcedId) {
   const c = deckCounts(study.deckId);
   const undoBtn = `<button class="btn ghost small" data-act="undo" ${study.undo.length ? '' : 'disabled'}>↶ Undo</button>`;
 
+  if (!card) flushSync();                               // done for now: a natural moment to sync
   if (!card && practice) {
     const total = study.roundSize, firstTry = total - study.missed.size;
     app.innerHTML = `
@@ -1345,11 +1417,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     if (L.token && now() - L.lastSync > 30 * 1000) sync();
     else if (route().view === 'home') render();
-  } else if (syncTimer) {
-    sync(); // flush pending changes when the app is backgrounded
+  } else {
+    flushSync(); // switching away from the app
   }
 });
 window.addEventListener('online', () => { if (L.token) sync(); });
+window.addEventListener('pagehide', () => flushSync());
 window.addEventListener('offline', () => { if (L.token) setSyncStatus('offline'); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

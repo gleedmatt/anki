@@ -47,7 +47,7 @@ Each browser keeps its own copy of your cards (localStorage). To share them:
 2. In the app: **⚙︎ Settings → Sync**. Paste the token and press **Save & sync**. Do this on every device.
    The first device creates a secret gist called `flashcards-data.json`. The other devices find it automatically.
 
-The app syncs on open, a few seconds after changes, when you switch away from it, and whenever you tap the sync status in the top bar. Changes merge per card; if the same card changed on two devices before they synced, the newer change wins.
+The app syncs when it opens, when you leave the study screen or finish a session, when you switch away from it, every 5 minutes at most during a long session, 30 seconds after other edits, and whenever you tap the sync status in the top bar. It only writes to the gist when something actually changed. Every gist update counts towards GitHub's limit on writes (roughly 80 per minute and 500 per hour). If GitHub asks it to slow down, it pauses syncing for as long as asked. Your changes stay on the device and go up afterwards. Changes merge per card; if the same card changed on two devices before they synced, the newer change wins.
 
 The token only lives in that browser's storage. Anyone with access to the device's browser could read it, so use a fine-grained token limited to gists and give it an expiry.
 
