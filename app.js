@@ -406,7 +406,7 @@ function refreshAfterSync() {
   if (typing || $('dialog[open]')) return;
   if (view === 'study' || view === 'practice') { if (study && !study.card) showStudy(); return; }
   if (view === 'edit' || view === 'add') return;
-  render();
+  render({ keepScroll: true });
 }
 
 /* ---------- toast ---------- */
@@ -426,12 +426,22 @@ function route() {
   const [view, id] = location.hash.replace(/^#\/?/, '').split('/');
   return { view: view || 'home', id: id ? decodeURIComponent(id) : '' };
 }
-function render() {
+function render({ keepScroll = false } = {}) {
   const { view, id } = route();
   clearTimeout(waitTimer);
   // the study screen is locked to the viewport (see body.studying in styles.css)
   document.body.classList.toggle('studying', view === 'study' || view === 'practice');
+  if (keepScroll) {
+    // redraw in place (after a sync or a rotation) without moving the page
+    const y = window.scrollY;
+    renderView(view, id);
+    window.scrollTo(0, y);
+    return;
+  }
   window.scrollTo(0, 0);
+  renderView(view, id);
+}
+function renderView(view, id) {
   switch (view) {
     case 'study': return renderStudy(id);
     case 'practice': return renderPractice(id);
@@ -1123,7 +1133,7 @@ function renderStats() {
       <li><span class="swatch practice"></span>Practice</li>
     </ul>
     <div class="chart" id="chart-reviews"></div>
-    <details class="table-view"><summary>Show as table</summary><div id="table-reviews"></div></details>
+    <details class="table-view" ${statsView.tableOpen ? 'open' : ''}><summary>Show as table</summary><div id="table-reviews"></div></details>
 
     <h2>Due in the next 14 days</h2>
     <div class="chart" id="chart-forecast"></div>
@@ -1171,9 +1181,12 @@ function renderStats() {
     },
   });
   const studiedRows = rows.filter((r) => r.s.r || r.s.x).reverse();
-  $('#table-reviews').innerHTML = studiedRows.length ? `<table class="data"><thead><tr><th>Day</th><th>Answered</th><th>✓ Got it</th><th>✗ Didn't</th><th>New</th><th>Practice</th><th>Time</th></tr></thead><tbody>${
-    studiedRows.map((r) => `<tr><td>${shortDate(r.t)}</td><td>${r.s.r}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${r.s.x}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
-  }</tbody></table>` : '<p class="hint">No study days in this range yet.</p>';
+  // compact columns so it fits a phone in portrait; .table-wrap scrolls sideways if it still doesn't
+  $('#table-reviews').innerHTML = studiedRows.length ? `<div class="table-wrap"><table class="data"><thead><tr>
+      <th>Day</th><th title="Got it">✓</th><th title="Didn't know">✗</th><th>New</th><th title="Practice answers">Practice</th><th>Time</th>
+    </tr></thead><tbody>${
+    studiedRows.map((r) => `<tr><td>${shortDate(r.t)}</td><td>${r.s.p}</td><td>${r.s.r - r.s.p}</td><td>${r.s.n}</td><td>${r.s.x}</td><td>${fmtMins(r.s.ms)}</td></tr>`).join('')
+  }</tbody></table></div>` : '<p class="hint">No study days in this range yet.</p>';
 
   // forecast
   drawBars($('#chart-forecast'), {
@@ -1184,15 +1197,21 @@ function renderStats() {
   });
 
   $('#stats-deck').addEventListener('change', (e) => { statsView.deck = e.target.value; renderStats(); });
+  $('.table-view').addEventListener('toggle', (e) => { statsView.tableOpen = e.target.open; });
   app.onclick = (e) => {
     const r = e.target.closest('[data-range]');
     if (r) { statsView.range = +r.dataset.range; renderStats(); }
   };
 }
-let statsResizeTimer;
+let statsResizeTimer, lastWidth = window.innerWidth;
 window.addEventListener('resize', () => {
+  // Only redraw for real width changes (e.g. rotating the phone). On iPhone, scrolling
+  // shows/hides Safari's toolbar, which fires height-only resizes; redrawing on those
+  // made the page jump while scrolling.
+  if (window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
   clearTimeout(statsResizeTimer);
-  statsResizeTimer = setTimeout(() => { if (route().view === 'stats') renderStats(); }, 150);
+  statsResizeTimer = setTimeout(() => { if (route().view === 'stats') render({ keepScroll: true }); }, 150);
 });
 
 /* ---------- view: settings ---------- */
