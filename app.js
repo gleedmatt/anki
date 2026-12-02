@@ -129,8 +129,9 @@ function deleteDeck(id) {
   D.decks[id] = { id, name: D.decks[id].name, deleted: true, updatedAt: t };
   persist();
 }
+let lastCreatedAt = 0;
 function makeCard(deckId, front, back) {
-  const t = now();
+  const t = lastCreatedAt = Math.max(now(), lastCreatedAt + 1);
   const c = {
     id: uid(), deckId, front, back, createdAt: t, updatedAt: t,
     state: 'new', due: 0, interval: 0, step: 0, reps: 0, reviews: 0, lapses: 0,
@@ -197,6 +198,19 @@ function previewLabel(c, pass, t) {
   return fmtDelay(n.due - t);
 }
 
+/* A shuffle that's stable for a whole study day (and the same on every device), but
+   different each day: cards are ordered by a hash of their id + the day. */
+function shuffleKey(id, day) {
+  let h = 2166136261;
+  const str = `${id}|${day}`;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  // final avalanche (murmur3 fmix32): ids and days differ only in their last characters,
+  // so without this the order barely changes from one day to the next
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
 function pickNext(deckId, forcedId) {
   const forced = forcedId && D.cards[forcedId];
   if (forced && !forced.deleted) return { card: forced };
@@ -205,10 +219,13 @@ function pickNext(deckId, forcedId) {
   const byDue = (a, b) => a.due - b.due;
   const lrn = cards.filter(isLearning).sort(byDue);
   if (lrn[0] && lrn[0].due <= t) return { card: lrn[0] };
-  const rev = cards.filter((c) => c.state === 'review' && c.due <= t).sort(byDue);
+  const day = studyDayKey(t);
+  const byShuffle = (a, b) => shuffleKey(a.id, day) - shuffleKey(b.id, day);
+  const rev = cards.filter((c) => c.state === 'review' && c.due <= t).sort(byShuffle);
   if (rev.length) return { card: rev[0] };
   if (Math.max(0, D.settings.newPerDay - newIntroducedToday(deckId)) > 0) {
-    const fresh = cards.filter((c) => c.state === 'new').sort((a, b) => a.createdAt - b.createdAt);
+    const fresh = cards.filter((c) => c.state === 'new')
+      .sort(D.settings.newOrder === 'added' ? (a, b) => a.createdAt - b.createdAt : byShuffle);
     if (fresh.length) return { card: fresh[0] };
   }
   if (lrn[0] && lrn[0].due <= t + LEARN_AHEAD) return { card: lrn[0] };
@@ -1189,6 +1206,13 @@ function renderSettings() {
       <label>New cards per day (per deck)
         <input type="number" id="new-per-day" min="0" max="9999" inputmode="numeric" value="${D.settings.newPerDay}">
       </label>
+      <label>New cards order
+        <select id="new-order">
+          <option value="random" ${D.settings.newOrder !== 'added' ? 'selected' : ''}>Random (recommended)</option>
+          <option value="added" ${D.settings.newOrder === 'added' ? 'selected' : ''}>In the order they were added</option>
+        </select>
+        <span class="hint">Reviews are always shuffled, in a new order each day.</span>
+      </label>
     </div>
 
     <h2>Sync between devices</h2>
@@ -1231,6 +1255,10 @@ function renderSettings() {
     <h2>Keyboard</h2>
     <p class="hint">While studying: <code>Space</code> shows the answer, then <code>→</code> or <code>2</code> = got it, <code>←</code> or <code>1</code> = didn't know. <code>U</code> or <code>Ctrl+Z</code> undoes. On a phone, swipe the card right or left.</p>`;
 
+  $('#new-order').addEventListener('change', (e) => {
+    D.settings = { ...D.settings, newOrder: e.target.value, updatedAt: now() };
+    persist(); toast('Saved');
+  });
   $('#new-per-day').addEventListener('change', (e) => {
     const v = Math.max(0, Math.min(9999, parseInt(e.target.value, 10) || 0));
     D.settings = { ...D.settings, newPerDay: v, updatedAt: now() };
