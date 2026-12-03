@@ -134,7 +134,7 @@ function makeCard(deckId, front, back) {
   const t = lastCreatedAt = Math.max(now(), lastCreatedAt + 1);
   const c = {
     id: uid(), deckId, front, back, createdAt: t, updatedAt: t,
-    state: 'new', due: 0, interval: 0, step: 0, reps: 0, reviews: 0, lapses: 0,
+    state: 'new', due: 0, interval: 0, step: 0, reps: 0, reviews: 0, lapses: 0, misses: 0,
   };
   D.cards[c.id] = c;
   return c;
@@ -159,9 +159,14 @@ function graduate(n, ivl, t) {
   n.due = studyDayStart(t, n.interval);
   return n;
 }
+/* misses: every ✗ in normal study, at any stage (new, learning, relearning, review).
+   lapses: only ✗ on cards that had graduated to reviews; that's what the scheduler uses.
+   Cards from before misses existed start from their lapse count, since each lapse was a miss. */
+const missCount = (c) => c.misses ?? (c.lapses || 0);
 function schedule(c, pass, t = now()) {
   const n = { ...c, reps: (c.reps || 0) + 1, lastReview: t, updatedAt: t };
   delete n.ease; // left over from the old 4-button scheduler
+  if (!pass) { n.misses = missCount(c) + 1; n.lastMiss = t; }
 
   if (c.state === 'review') {
     const ivl = Math.max(1, c.interval || 1);
@@ -600,10 +605,10 @@ const PRACTICE_ROUND = 20;
 const PRACTICE_RETRY_GAP = 3;
 function practicePool(deckId) {
   const studied = deckCards(deckId).filter((c) => c.state !== 'new');
-  const weakness = (c) => (c.lapses ? 0 : c.state !== 'review' ? 1 : c.interval < 7 ? 2 : 3);
+  const weakness = (c) => (missCount(c) ? 0 : c.state !== 'review' ? 1 : c.interval < 7 ? 2 : 3);
   return studied
     .map((c) => ({ c, k: Math.random() }))
-    .sort((a, b) => weakness(a.c) - weakness(b.c) || (b.c.lapses || 0) - (a.c.lapses || 0) || a.k - b.k)
+    .sort((a, b) => weakness(a.c) - weakness(b.c) || missCount(b.c) - missCount(a.c) || a.k - b.k)
     .map((x) => x.c);
 }
 function startPracticeRound() {
@@ -999,7 +1004,7 @@ function renderEdit({ deckId, cardId }) {
         ${card ? '<button class="btn ghost danger" type="button" data-act="delete">Delete</button>' : ''}
       </div>
       <p class="hint">${card
-        ? `Reviewed ${card.reps || 0}× · ${card.state === 'new' ? 'not studied yet' : card.state === 'review' ? `interval ${fmtDays(card.interval || 1)}` : 'still learning'}${card.lapses ? ` · forgotten ${card.lapses}×` : ''}`
+        ? `Reviewed ${card.reps || 0}× · ${card.state === 'new' ? 'not studied yet' : card.state === 'review' ? `interval ${fmtDays(card.interval || 1)}` : 'still learning'}${missCount(card) ? ` · missed ${missCount(card)}×` : ''}${card.lapses ? ` · forgotten after learning ${card.lapses}×` : ''}`
         : 'Tip: Ctrl+Enter adds the card. Line breaks are kept.'}</p>
       ${card && card.state !== 'new' ? '<button class="btn ghost small" type="button" data-act="reset">Reset progress (make it new again)</button>' : ''}
     </form>`;
@@ -1033,7 +1038,7 @@ function renderEdit({ deckId, cardId }) {
     if (act === 'done') back();
     else if (act === 'delete' && confirm('Delete this card?')) { deleteCard(card.id); toast('Deleted'); back(); }
     else if (act === 'reset' && confirm('Reset this card to new?')) {
-      D.cards[card.id] = { ...D.cards[card.id], state: 'new', due: 0, interval: 0, step: 0, reviews: 0, lapses: 0, updatedAt: now() };
+      D.cards[card.id] = { ...D.cards[card.id], state: 'new', due: 0, interval: 0, step: 0, reviews: 0, lapses: 0, misses: 0, lastMiss: 0, updatedAt: now() };
       persist(); toast('Reset'); renderEdit({ cardId });
     }
   };
@@ -1074,9 +1079,9 @@ function collectStats(deckId) {
     else states.learning++;
     const d = c.due < tomorrow0 ? 0 : Math.round((studyDayStart(c.due) - today0) / DAY);
     if (d < 14) forecast[Math.max(0, d)]++;
-    if (c.lapses) hard.push(c);
+    if (missCount(c)) hard.push(c);
   }
-  hard.sort((a, b) => b.lapses - a.lapses || (b.lastReview || 0) - (a.lastReview || 0));
+  hard.sort((a, b) => missCount(b) - missCount(a) || (b.lastMiss || b.lastReview || 0) - (a.lastMiss || a.lastReview || 0));
 
   let streak = 0;
   const studied = (i) => { const d = byDay[dayKeyOffset(i)]; return d && (d.r || d.x); };
@@ -1232,13 +1237,13 @@ function renderStats() {
         }).join('')}</tbody>
       </table></div>` : ''}
 
-    <h2>Most forgotten</h2>
+    <h2>Most missed</h2>
     ${S.hard.length ? `<ul class="card-list">${S.hard.map((c) => `
       <li><a href="#/edit/${c.id}">
         <span class="cl-text"><div class="cl-front">${esc(c.front)}</div><div class="cl-back">${esc(c.back)}</div></span>
-        <span class="badge">✗ ${c.lapses}×</span>
+        <span class="badge">✗ ${missCount(c)}×</span>
       </a></li>`).join('')}</ul>`
-    : '<p class="hint">Nothing yet — cards you forget after learning them will show up here.</p>'}`;
+    : '<p class="hint">Nothing yet. Cards you answer ✗ while studying will show up here.</p>'}`;
 
   // answers per day
   // one row per day, or per week (ending today) for long ranges
