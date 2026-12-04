@@ -1,0 +1,19 @@
+#separator:tab
+#html:false
+tava jaka	your jacket (informal) · nominative
+tavu jaku	your jacket (informal) · accusative
+savu jaku	your own jacket · accusative
+šis krēsls	this chair · nominative
+šo krēslu	this chair · accusative
+tas krēsls	that chair · nominative
+to krēslu	that chair · accusative
+šī jaka	this jacket · nominative
+šo jaku	this jacket · accusative
+tā jaka	that jacket · nominative
+to jaku	that jacket · accusative
+šie krēsli	these chairs · nominative
+šos krēslus	these chairs · accusative
+tie krēsli	those chairs · nominative
+tos krēslus	those chairs · accusative
+šīs jakas	these jackets · nominative and accusative (same form)
+tās jakas	those jackets · nominative and accusative (same form)

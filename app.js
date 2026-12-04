@@ -99,15 +99,15 @@ const newIntroducedToday = (deckId) => D.daily[`${studyDayKey()}|${deckId}`] || 
 
 function deckCounts(deckId) {
   const t = now(), end = studyDayStart(t, 1);
-  let nw = 0, lrn = 0, rev = 0, total = 0, review = 0;
+  let nw = 0, lrn = 0, rev = 0, total = 0, review = 0, learning = 0;
   for (const c of deckCards(deckId)) {
     total++;
     if (c.state === 'new') nw++;
     else if (c.state === 'review') { review++; if (c.due <= t) rev++; }
-    else if (c.due < end) lrn++;
+    else { learning++; if (c.due < end) lrn++; }        // lrn = learning cards due today
   }
   const newAvail = Math.min(nw, Math.max(0, D.settings.newPerDay - newIntroducedToday(deckId)));
-  return { nw, newAvail, lrn, rev, total, review };
+  return { nw, newAvail, lrn, rev, total, review, learning };
 }
 
 /* ---------- mutations ---------- */
@@ -866,6 +866,7 @@ function renderDeck(deckId) {
     <h1>${esc(deck.name)}</h1>
     <div class="stats">
       <span>${c.total} cards</span><span class="c-new">${c.nw} new</span>
+      <span class="c-lrn">${c.learning} learning</span>
       <span>${c.review} in review</span><span class="c-rev">${c.rev} due</span>
     </div>
     <div class="toolbar">

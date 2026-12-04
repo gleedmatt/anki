@@ -1,0 +1,38 @@
+#separator:tab
+#html:false
+es daru	I do
+tu dari	you (sg.) do
+viņš / viņa dara	he / she does
+viņi / viņas dara	they do
+mēs darām	we do
+jūs darāt	you (pl. / polite) do
+es darīju	I did
+tu darīji	you (sg.) did
+viņš / viņa darīja	he / she did
+viņi / viņas darīja	they did
+mēs darījām	we did
+jūs darījāt	you (pl. / polite) did
+es darīšu	I will do
+tu darīsi	you (sg.) will do
+viņš / viņa darīs	he / she will do
+viņi / viņas darīs	they will do
+mēs darīsim	we will do
+jūs darīsiet	you (pl. / polite) will do
+es nedaru	I don't do
+tu nedari	you (sg.) don't do
+viņš / viņa nedara	he / she doesn't do
+viņi / viņas nedara	they don't do
+mēs nedarām	we don't do
+jūs nedarāt	you (pl. / polite) don't do
+es nedarīju	I didn't do
+tu nedarīji	you (sg.) didn't do
+viņš / viņa nedarīja	he / she didn't do
+viņi / viņas nedarīja	they didn't do
+mēs nedarījām	we didn't do
+jūs nedarījāt	you (pl. / polite) didn't do
+es nedarīšu	I won't do
+tu nedarīsi	you (sg.) won't do
+viņš / viņa nedarīs	he / she won't do
+viņi / viņas nedarīs	they won't do
+mēs nedarīsim	we won't do
+jūs nedarīsiet	you (pl. / polite) won't do
