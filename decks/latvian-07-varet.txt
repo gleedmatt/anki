@@ -1,0 +1,38 @@
+#separator:tab
+#html:false
+es varu	I can
+tu vari	you (sg.) can
+viņš / viņa var	he / she can
+viņi / viņas var	they can
+mēs varam	we can
+jūs varat	you (pl. / polite) can
+es varēju	I was able to
+tu varēji	you (sg.) were able to
+viņš / viņa varēja	he / she was able to
+viņi / viņas varēja	they were able to
+mēs varējām	we were able to
+jūs varējāt	you (pl. / polite) were able to
+es varēšu	I will be able to
+tu varēsi	you (sg.) will be able to
+viņš / viņa varēs	he / she will be able to
+viņi / viņas varēs	they will be able to
+mēs varēsim	we will be able to
+jūs varēsiet	you (pl. / polite) will be able to
+es nevaru	I can't
+tu nevari	you (sg.) can't
+viņš / viņa nevar	he / she can't
+viņi / viņas nevar	they can't
+mēs nevaram	we can't
+jūs nevarat	you (pl. / polite) can't
+es nevarēju	I wasn't able to
+tu nevarēji	you (sg.) weren't able to
+viņš / viņa nevarēja	he / she wasn't able to
+viņi / viņas nevarēja	they weren't able to
+mēs nevarējām	we weren't able to
+jūs nevarējāt	you (pl. / polite) weren't able to
+es nevarēšu	I won't be able to
+tu nevarēsi	you (sg.) won't be able to
+viņš / viņa nevarēs	he / she won't be able to
+viņi / viņas nevarēs	they won't be able to
+mēs nevarēsim	we won't be able to
+jūs nevarēsiet	you (pl. / polite) won't be able to

@@ -1,0 +1,36 @@
+#separator:tab
+#html:false
+uz	on · singular: genitive · plural: dative
+zem	under · singular: genitive · plural: dative
+pie	by / at · singular: genitive · plural: dative
+aiz	behind · singular: genitive · plural: dative
+bez	without · singular: genitive · plural: dative
+no	from · singular: genitive · plural: dative
+ar	with · singular: accusative · plural: dative
+līdz	until / up to · dative (singular and plural)
+uz galda	on the table · genitive
+uz galdiem	on the tables · dative
+zem galda	under the table · genitive
+zem galdiem	under the tables · dative
+pie loga	by the window · genitive
+pie logiem	by the windows · dative
+aiz skapja	behind the wardrobe · genitive
+aiz skapjiem	behind the wardrobes · dative
+bez jakas	without a jacket · genitive
+bez jakām	without jackets · dative
+no mājas	from the house · genitive
+no mājām	from the houses · dative
+ar draugu	with a friend · accusative
+ar draugiem	with friends · dative
+līdz vakaram	until the evening · dative
+man ir	I have · "I" is dative
+tev ir	you (sg.) have · "you" is dative
+viņam ir	he has · "he" is dative
+viņai ir	she has · "she" is dative
+mums ir	we have · "we" is dative
+jums ir	you (pl. / polite) have · "you" is dative
+viņiem ir	they (masc.) have · "they" is dative
+viņām ir	they (fem.) have · "they" is dative
+jaka manam brālim	a jacket for my brother · "my brother" is dative
+vēstule manai māsai	a letter to my sister · "my sister" is dative
+dāvanas bērniem	presents for the children · "the children" is dative

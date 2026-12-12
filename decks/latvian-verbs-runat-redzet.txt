@@ -1,0 +1,31 @@
+#separator:tab
+#html:false
+es runāju	I speak / I spoke
+tu runā	you (sg.) speak
+viņš / viņa / viņi / viņas runā	he / she speaks · they speak
+mēs runājam	we speak
+jūs runājat	you (pl. / polite) speak
+tu runāji	you (sg.) spoke
+viņš / viņa / viņi / viņas runāja	he / she / they spoke
+mēs runājām	we spoke
+jūs runājāt	you (pl. / polite) spoke
+es runāšu	I will speak
+tu runāsi	you (sg.) will speak
+viņš / viņa / viņi / viņas runās	he / she / they will speak
+mēs runāsim	we will speak
+jūs runāsiet	you (pl. / polite) will speak
+es redzu	I see
+tu redzi	you (sg.) see
+viņš / viņa / viņi / viņas redz	he / she sees · they see
+mēs redzam	we see
+jūs redzat	you (pl. / polite) see
+es redzēju	I saw
+tu redzēji	you (sg.) saw
+viņš / viņa / viņi / viņas redzēja	he / she / they saw
+mēs redzējām	we saw
+jūs redzējāt	you (pl. / polite) saw
+es redzēšu	I will see
+tu redzēsi	you (sg.) will see
+viņš / viņa / viņi / viņas redzēs	he / she / they will see
+mēs redzēsim	we will see
+jūs redzēsiet	you (pl. / polite) will see

@@ -130,16 +130,45 @@ function deleteDeck(id) {
   persist();
 }
 let lastCreatedAt = 0;
-function makeCard(deckId, front, back) {
+function makeCard(deckId, front, back, extra = {}) {
   const t = lastCreatedAt = Math.max(now(), lastCreatedAt + 1);
   const c = {
     id: uid(), deckId, front, back, createdAt: t, updatedAt: t,
     state: 'new', due: 0, interval: 0, step: 0, reps: 0, reviews: 0, lapses: 0, misses: 0,
+    ...extra,
   };
   D.cards[c.id] = c;
   return c;
 }
 function deleteCard(id) { D.cards[id] = tombstone(D.cards[id], now()); persist(); }
+
+/* The deck's most recent import, if it was in the last 24 hours, so it can be undone.
+   Imports are tagged with an importId. Imports from before that tag existed are
+   recognised by their creation times: an import creates its cards a millisecond apart,
+   while cards added by hand are seconds apart. */
+const IMPORT_UNDO_WINDOW = DAY;
+function lastImport(deckId) {
+  const cards = deckCards(deckId).sort((a, b) => b.createdAt - a.createdAt);
+  const newest = cards[0];
+  if (!newest || now() - newest.createdAt > IMPORT_UNDO_WINDOW) return null;
+  let batch;
+  if (newest.importId) {
+    batch = cards.filter((c) => c.importId === newest.importId);
+  } else {
+    batch = [newest];
+    for (let i = 1; i < cards.length && !cards[i].importId; i++) {
+      if (batch[batch.length - 1].createdAt - cards[i].createdAt > 2000) break;
+      batch.push(cards[i]);
+    }
+    if (batch.length < 3) return null;      // one hand-added card (plus its reverse) isn't an import
+  }
+  return { cards: batch, at: newest.createdAt, studied: batch.filter((c) => c.reps).length };
+}
+function undoImport(batch) {
+  const t = now();
+  for (const c of batch.cards) D.cards[c.id] = tombstone(c, t);
+  persist();
+}
 
 /* ---------- scheduling: binary "got it" / "didn't" ----------
    New cards:     1 min → 10 min → 1 day.  A miss sends them back to the start.
@@ -877,6 +906,7 @@ function renderDeck(deckId) {
       <button class="btn" data-act="export">Export</button>
       <button class="btn ghost" data-act="rename">Rename</button>
       <button class="btn ghost danger" data-act="delete">Delete</button>
+      ${lastImport(deck.id) ? (() => { const li = lastImport(deck.id); return `<button class="btn ghost danger" data-act="undo-import">↶ Undo last import (${li.cards.length} card${li.cards.length === 1 ? '' : 's'}, ${timeOf(li.at)})</button>`; })() : ''}
     </div>
     <input type="search" id="search" placeholder="Search cards" aria-label="Search cards">
     <p class="muted" id="list-note"></p>
@@ -942,6 +972,18 @@ function renderDeck(deckId) {
       download(`${safeName(deck.name)}.txt`, exportDeckText(deckId));
     } else if (act === 'import') {
       openImport(deckId);
+    } else if (act === 'undo-import') {
+      const li = lastImport(deckId);
+      if (!li) return;
+      const n = li.cards.length;
+      const note = li.studied
+        ? `${li.studied} of them ${li.studied === 1 ? 'has' : 'have'} already been studied, and that progress will be lost.`
+        : 'None of them have been studied yet.';
+      if (confirm(`Remove the ${n} cards imported at ${timeOf(li.at)}? ${note} Your other cards aren't affected.`)) {
+        undoImport(li);
+        toast(`Removed ${n} card${n === 1 ? '' : 's'}`);
+        renderDeck(deckId);
+      }
     }
   };
 }
@@ -962,6 +1004,7 @@ function openImport(deckId) {
   dlg.onclose = () => {
     if (dlg.returnValue !== 'import' || !parsed.length) return;
     const existing = new Set(deckCards(deckId).map((x) => x.front.trim().toLowerCase()));
+    const importId = uid();
     let added = 0;
     for (const p of parsed) {
       const pairs = [[p.front, p.back]];
@@ -970,7 +1013,7 @@ function openImport(deckId) {
         const k = f.trim().toLowerCase();
         if (form.dedupe.checked && existing.has(k)) continue;
         existing.add(k);
-        makeCard(deckId, f, b); added++;
+        makeCard(deckId, f, b, { importId }); added++;
       }
     }
     persist();
