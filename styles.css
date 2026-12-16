@@ -15,6 +15,7 @@
   --radius: 12px;
   /* chart colours (validated light + dark with the dataviz palette checker) */
   --viz-new: #257de0; --viz-learning: #f47230; --viz-young: #6a4ce2; --viz-mature: #008a17;
+  --hint: #9a6700;                /* grammar hints on cards; 4.9:1 on white */
   --viz-pass: #0aac23; --viz-fail: #dc3c3d; --viz-due: #257de0; --viz-practice: #8c959f;
   color-scheme: light dark;
 }
@@ -29,6 +30,7 @@
     --new: #58a6ff;
     --lrn: #ff7b72;
     --rev: #3fb950;
+    --hint: #e3b341;              /* 8.9:1 on the dark card */
     --viz-new: #338ced; --viz-learning: #e76624; --viz-young: #9887ef; --viz-mature: #0aac23;
     --viz-due: #338ced; --viz-practice: #6e7681;
   }
@@ -273,3 +275,6 @@ table.data tr:last-child td { border-bottom: 0; }
   table.data { font-size: 13px; }
   table.data th, table.data td { padding: 7px 6px; }
 }
+
+/* grammar hints on cards: (sg.), (by vehicle), · nominative … */
+.card-hint { color: var(--hint); }

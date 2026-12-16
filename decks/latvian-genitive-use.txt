@@ -1,0 +1,21 @@
+#separator:tab
+#html:false
+virs	above · singular: genitive · plural: dative
+pēc	after · singular: genitive · plural: dative
+virs galda	above the table · genitive
+virs galdiem	above the tables · dative
+pēc darba	after work · genitive
+pēc nodarbības	after the lesson · genitive
+pēc nodarbībām	after the lessons · dative
+mana brāļa māja	my brother's house · "my brother's" is genitive
+manas māsas jaka	my sister's jacket · "my sister's" is genitive
+draugu māja	the friends' house · "friends'" (plural) is genitive
+virtuves galds	kitchen table · "kitchen" is genitive
+mākslas muzejs	art museum · "art" is genitive
+studentu viesnīca	student hostel · "student" (plural) is genitive
+man nav brāļa	I don't have a brother · "brother" is genitive
+man nav jakas	I don't have a jacket · "jacket" is genitive
+daudz draugu	many friends · "friends" is genitive
+maz draugu	few friends · "friends" is genitive
+daudz māju	many houses · "houses" is genitive
+maz laika	little time · "time" is genitive

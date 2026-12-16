@@ -27,6 +27,22 @@ const now = () => Date.now();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtText = (s) => esc(s).replace(/\n/g, '<br>');
+
+/* Card text with the grammar hints in a different colour: anything in brackets, and labels
+   after " · " that name a case ("· nominative", "· akuzatīvs", "· singular: genitive · plural:
+   dative", '· "I" is dative'). Other " · " separators, like "he / she speaks · they speak",
+   are left alone. */
+const HINT_LABEL = /^(nominative|accusative|dative|genitive|singular|plural|nominatīvs|akuzatīvs|datīvs|ģenitīvs)\b|\bis (nominative|accusative|dative|genitive)\b/i;
+function hintLine(line) {
+  let out = line.replace(/\([^()]*\)/g, (m) => `<span class="card-hint">${m}</span>`);
+  const sep = ' · ';
+  for (let i = out.indexOf(sep); i !== -1; i = out.indexOf(sep, i + sep.length)) {
+    const rest = out.slice(i + sep.length).replace(/<[^>]+>/g, '');
+    if (HINT_LABEL.test(rest)) { out = `${out.slice(0, i)} <span class="card-hint">·${out.slice(i + 2)}</span>`; break; }
+  }
+  return out;
+}
+const fmtCard = (s) => esc(s).split('\n').map(hintLine).join('<br>');
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'deck';
 
 function studyDayStart(t, addDays = 0) {
@@ -731,8 +747,8 @@ function showStudy(forcedId) {
         <span class="swipe-hint fail" aria-hidden="true">✗</span>
         <span class="swipe-hint pass" aria-hidden="true">✓</span>
         <div class="card-body">
-          <div class="face front">${fmtText(card.front)}</div>
-          <div class="answer" hidden><hr><div class="face back">${fmtText(card.back)}</div></div>
+          <div class="face front">${fmtCard(card.front)}</div>
+          <div class="answer" hidden><hr><div class="face back">${fmtCard(card.back)}</div></div>
         </div>
       </div>
       <div class="study-actions" id="actions">
@@ -948,7 +964,7 @@ function renderDeck(deckId) {
     const hits = q ? all.filter((x) => `${x.front}\n${x.back}`.toLowerCase().includes(q)) : all;
     list.innerHTML = hits.slice(0, LIST_LIMIT).map((x) => `
       <li><a href="#/edit/${x.id}">
-        <span class="cl-text"><div class="cl-front">${esc(x.front)}</div><div class="cl-back">${esc(x.back)}</div></span>
+        <span class="cl-text"><div class="cl-front">${fmtCard(x.front)}</div><div class="cl-back">${fmtCard(x.back)}</div></span>
         <span class="badge">${status(x)}</span>
       </a></li>`).join('');
     note.textContent = !all.length ? 'No cards yet — add some or import a list.'
@@ -1284,7 +1300,7 @@ function renderStats() {
     <h2>Most missed</h2>
     ${S.hard.length ? `<ul class="card-list">${S.hard.map((c) => `
       <li><a href="#/edit/${c.id}">
-        <span class="cl-text"><div class="cl-front">${esc(c.front)}</div><div class="cl-back">${esc(c.back)}</div></span>
+        <span class="cl-text"><div class="cl-front">${fmtCard(c.front)}</div><div class="cl-back">${fmtCard(c.back)}</div></span>
         <span class="badge">✗ ${missCount(c)}×</span>
       </a></li>`).join('')}</ul>`
     : '<p class="hint">Nothing yet. Cards you answer ✗ while studying will show up here.</p>'}`;

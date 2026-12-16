@@ -1,0 +1,30 @@
+#separator:tab
+#html:false
+es braucu	I go / I went (by vehicle)
+tu brauc	you (sg.) go (by vehicle)
+viņš / viņa / viņi / viņas brauc	he / she goes · they go (by vehicle)
+mēs braucam	we go (by vehicle)
+jūs braucat	you (pl. / polite) go (by vehicle)
+tu brauci	you (sg.) went (by vehicle)
+viņš / viņa / viņi / viņas brauca	he / she / they went (by vehicle)
+mēs braucām	we went (by vehicle)
+jūs braucāt	you (pl. / polite) went (by vehicle)
+es braukšu	I will go (by vehicle)
+tu brauksi	you (sg.) will go (by vehicle)
+viņš / viņa / viņi / viņas brauks	he / she / they will go (by vehicle)
+mēs brauksim	we will go (by vehicle)
+jūs brauksiet	you (pl. / polite) will go (by vehicle)
+es lidoju	I fly / I flew
+tu lido	you (sg.) fly
+viņš / viņa / viņi / viņas lido	he / she flies · they fly
+mēs lidojam	we fly
+jūs lidojat	you (pl. / polite) fly
+tu lidoji	you (sg.) flew
+viņš / viņa / viņi / viņas lidoja	he / she / they flew
+mēs lidojām	we flew
+jūs lidojāt	you (pl. / polite) flew
+es lidošu	I will fly
+tu lidosi	you (sg.) will fly
+viņš / viņa / viņi / viņas lidos	he / she / they will fly
+mēs lidosim	we will fly
+jūs lidosiet	you (pl. / polite) will fly
