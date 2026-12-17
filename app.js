@@ -549,7 +549,7 @@ function route() {
 /* card-hint display settings live on <html> as data attributes; styles.css does the rest */
 function applyDisplaySettings() {
   const root = document.documentElement;
-  root.dataset.hintColor = D.settings.hintColor === 'blue' ? 'blue' : 'amber';
+  root.dataset.hintColor = ['blue', 'grey'].includes(D.settings.hintColor) ? D.settings.hintColor : 'amber';
   root.dataset.hintTarget = D.settings.hintTarget === 'content' ? 'content' : 'labels';
 }
 function render({ keepScroll = false } = {}) {
@@ -1393,15 +1393,17 @@ function renderSettings() {
     <div class="panel">
       <label>Highlight colour
         <select id="hint-color">
-          <option value="amber" ${D.settings.hintColor !== 'blue' ? 'selected' : ''}>Amber</option>
+          <option value="amber" ${!['blue', 'grey'].includes(D.settings.hintColor) ? 'selected' : ''}>Amber</option>
           <option value="blue" ${D.settings.hintColor === 'blue' ? 'selected' : ''}>Blue</option>
+          <option value="grey" ${D.settings.hintColor === 'grey' ? 'selected' : ''}>Light grey</option>
         </select>
       </label>
       <label>What gets the colour
         <select id="hint-target">
-          <option value="labels" ${D.settings.hintTarget !== 'content' ? 'selected' : ''}>Grammar labels (brackets, case names)</option>
-          <option value="content" ${D.settings.hintTarget === 'content' ? 'selected' : ''}>Card content (the words themselves)</option>
+          <option value="labels" ${D.settings.hintTarget !== 'content' ? 'selected' : ''}>Grammar labels</option>
+          <option value="content" ${D.settings.hintTarget === 'content' ? 'selected' : ''}>Card words</option>
         </select>
+        <span class="hint">Grammar labels are the brackets and case names, like (informal) and · accusative.</span>
       </label>
       <div class="hint-preview" aria-label="Preview">
         <div class="face">${fmtCard('jūs būsiet (jūs būsit)')}</div>

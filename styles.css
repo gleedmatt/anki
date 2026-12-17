@@ -279,9 +279,13 @@ table.data tr:last-child td { border-bottom: 0; }
 /* grammar hints on cards: (sg.), (by vehicle), · nominative …
    Settings → Card hints picks the colour (amber / blue) and whether the hints or the
    card's own words get it. Contrast on the card: amber 4.9:1 light, 8.9:1 dark;
-   blue 5.2:1 light, 8.9:1 dark. */
+   blue 5.2:1 light, 8.9:1 dark; light grey 4.5:1 light, 7.1:1 dark. */
 :root[data-hint-color="blue"] { --hint: #0a69da; }
-@media (prefers-color-scheme: dark) { :root[data-hint-color="blue"] { --hint: #79c0ff; } }
+:root[data-hint-color="grey"] { --hint: #6e7781; }   /* 4.5:1 on white: the lightest grey that stays readable */
+@media (prefers-color-scheme: dark) {
+  :root[data-hint-color="blue"] { --hint: #79c0ff; }
+  :root[data-hint-color="grey"] { --hint: #9da7b3; }   /* 7.1:1 on the dark card */
+}
 :root:not([data-hint-target="content"]) .card-hint { color: var(--hint); }
 :root[data-hint-target="content"] .face,
 :root[data-hint-target="content"] .cl-front,
