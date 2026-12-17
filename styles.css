@@ -276,5 +276,17 @@ table.data tr:last-child td { border-bottom: 0; }
   table.data th, table.data td { padding: 7px 6px; }
 }
 
-/* grammar hints on cards: (sg.), (by vehicle), · nominative … */
-.card-hint { color: var(--hint); }
+/* grammar hints on cards: (sg.), (by vehicle), · nominative …
+   Settings → Card hints picks the colour (amber / blue) and whether the hints or the
+   card's own words get it. Contrast on the card: amber 4.9:1 light, 8.9:1 dark;
+   blue 5.2:1 light, 8.9:1 dark. */
+:root[data-hint-color="blue"] { --hint: #0a69da; }
+@media (prefers-color-scheme: dark) { :root[data-hint-color="blue"] { --hint: #79c0ff; } }
+:root:not([data-hint-target="content"]) .card-hint { color: var(--hint); }
+:root[data-hint-target="content"] .face,
+:root[data-hint-target="content"] .cl-front,
+:root[data-hint-target="content"] .cl-back { color: var(--hint); }
+:root[data-hint-target="content"] .face .card-hint,
+:root[data-hint-target="content"] .cl-front .card-hint { color: var(--text); }
+:root[data-hint-target="content"] .cl-back .card-hint { color: var(--muted); }
+.hint-preview { display: grid; gap: 6px; margin: 4px 0 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; text-align: center; font-size: 20px; }

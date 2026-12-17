@@ -546,9 +546,16 @@ function route() {
   const [view, id] = location.hash.replace(/^#\/?/, '').split('/');
   return { view: view || 'home', id: id ? decodeURIComponent(id) : '' };
 }
+/* card-hint display settings live on <html> as data attributes; styles.css does the rest */
+function applyDisplaySettings() {
+  const root = document.documentElement;
+  root.dataset.hintColor = D.settings.hintColor === 'blue' ? 'blue' : 'amber';
+  root.dataset.hintTarget = D.settings.hintTarget === 'content' ? 'content' : 'labels';
+}
 function render({ keepScroll = false } = {}) {
   const { view, id } = route();
   clearTimeout(waitTimer);
+  applyDisplaySettings();
   // the study screen is locked to the viewport (see body.studying in styles.css)
   document.body.classList.toggle('studying', view === 'study' || view === 'practice');
   if (keepScroll) {
@@ -1382,6 +1389,26 @@ function renderSettings() {
     <a href="#/" class="btn ghost small">← Decks</a>
     <h1>Settings</h1>
 
+    <h2>Card hints</h2>
+    <div class="panel">
+      <label>Highlight colour
+        <select id="hint-color">
+          <option value="amber" ${D.settings.hintColor !== 'blue' ? 'selected' : ''}>Amber</option>
+          <option value="blue" ${D.settings.hintColor === 'blue' ? 'selected' : ''}>Blue</option>
+        </select>
+      </label>
+      <label>What gets the colour
+        <select id="hint-target">
+          <option value="labels" ${D.settings.hintTarget !== 'content' ? 'selected' : ''}>Grammar labels (brackets, case names)</option>
+          <option value="content" ${D.settings.hintTarget === 'content' ? 'selected' : ''}>Card content (the words themselves)</option>
+        </select>
+      </label>
+      <div class="hint-preview" aria-label="Preview">
+        <div class="face">${fmtCard('jūs būsiet (jūs būsit)')}</div>
+        <div class="face">${fmtCard('your jacket (informal) · accusative')}</div>
+      </div>
+    </div>
+
     <h2>Study</h2>
     <div class="panel">
       <label>New cards per day (per deck)
@@ -1436,6 +1463,13 @@ function renderSettings() {
     <h2>Keyboard</h2>
     <p class="hint">While studying: <code>Space</code> shows the answer, then <code>→</code> or <code>2</code> = got it, <code>←</code> or <code>1</code> = didn't know. <code>U</code> or <code>Ctrl+Z</code> undoes. On a phone, swipe the card right or left.</p>`;
 
+  for (const [id, key] of [['#hint-color', 'hintColor'], ['#hint-target', 'hintTarget']]) {
+    $(id).addEventListener('change', (e) => {
+      D.settings = { ...D.settings, [key]: e.target.value, updatedAt: now() };
+      persist();
+      applyDisplaySettings();                 // the preview updates straight away
+    });
+  }
   $('#new-order').addEventListener('change', (e) => {
     D.settings = { ...D.settings, newOrder: e.target.value, updatedAt: now() };
     persist(); toast('Saved');
